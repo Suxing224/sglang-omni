@@ -19,6 +19,7 @@ import logging
 import os
 import string
 import time
+import unicodedata
 import wave
 from dataclasses import dataclass
 
@@ -64,7 +65,7 @@ DEFAULT_ASR_TRANSCRIBE_CONCURRENCY = 32
 ASR_WARMUP_MULTIPLIER = 2
 # note (wilsonzheng0327): languages written without spaces between words are scored per character.
 CHARACTER_ERROR_LANGUAGES = frozenset({"zh", "ja", "yue"})
-ASR_LANGUAGES = ("en", *sorted(CHARACTER_ERROR_LANGUAGES))
+ASR_LANGUAGES = ("en", "ar", *sorted(CHARACTER_ERROR_LANGUAGES))
 
 
 @dataclass(kw_only=True)
@@ -118,6 +119,37 @@ def normalize_text(text: str, lang: str) -> str:
         text = text.replace(" ", "").replace("\u3000", "").strip()
         text = " ".join(list(text))
         return text
+
+    if lang == "ar":
+        normalized = unicodedata.normalize("NFKC", text).translate(
+            str.maketrans(
+                {
+                    "\u0623": "\u0627",
+                    "\u0625": "\u0627",
+                    "\u0622": "\u0627",
+                    "\u0671": "\u0627",
+                    "\u0649": "\u064a",
+                    "\u0660": "0",
+                    "\u0661": "1",
+                    "\u0662": "2",
+                    "\u0663": "3",
+                    "\u0664": "4",
+                    "\u0665": "5",
+                    "\u0666": "6",
+                    "\u0667": "7",
+                    "\u0668": "8",
+                    "\u0669": "9",
+                }
+            )
+        )
+        # Arabic marks and tatweel are not part of the word a reader hears, and
+        # the ASR never emits them, so both sides drop them before comparison.
+        normalized = "".join(
+            " " if unicodedata.category(character).startswith("P") else character
+            for character in normalized
+            if character != "\u0640" and not unicodedata.combining(character)
+        )
+        return " ".join(normalized.split())
 
     normalizer = _get_en_normalizer()
     return normalizer(text)

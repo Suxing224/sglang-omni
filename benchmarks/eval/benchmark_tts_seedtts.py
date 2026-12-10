@@ -1448,7 +1448,7 @@ def _build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--lang",
         type=str,
-        choices=["en", "zh"],
+        choices=["en", "zh", "ar"],
         default="en",
         help="Language for ASR model (transcribe phase).",
     )
